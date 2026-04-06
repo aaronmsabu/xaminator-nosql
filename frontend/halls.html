@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exam Halls — Xaminator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div class="app-layout">
+
+  <!-- ===================== Sidebar ===================== -->
+  <nav class="sidebar" aria-label="Main navigation">
+    <div class="sidebar-logo">
+      <div class="logo-icon">X</div>
+      <span class="logo-text">Xaminator</span>
+    </div>
+    <ul class="nav-links">
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="students.html">Students</a></li>
+      <li><a href="halls.html" class="active">Exam Halls</a></li>
+      <li><a href="exams.html">Exams</a></li>
+      <li><a href="seating.html">Seating</a></li>
+      <li><a href="arrange.html">Arrange Exam</a></li>
+    </ul>
+    <div class="sidebar-footer">
+      <a href="index.html" class="logout-btn" id="logout-btn">Sign out</a>
+    </div>
+  </nav>
+
+  <!-- ===================== Main ===================== -->
+  <div class="main-content">
+
+    <div class="page-header">
+      <div>
+        <h1>Exam Halls</h1>
+        <p>Add and manage exam hall capacity</p>
+      </div>
+    </div>
+
+    <div class="page-body">
+      <div class="two-col">
+
+        <!-- Add Hall Form -->
+        <div class="card">
+          <div class="card-header">Add Exam Hall</div>
+          <div class="card-body">
+            <form id="add-hall-form" novalidate>
+
+              <div class="form-group">
+                <label for="hall-name">Hall Name *</label>
+                <input id="hall-name" type="text" placeholder="e.g. Hall A">
+              </div>
+
+              <div class="form-group">
+                <label for="hall-block">Block (optional)</label>
+                <input id="hall-block" type="text" placeholder="e.g. Main Block">
+              </div>
+
+              <div class="form-group">
+                <label for="hall-floor">Floor (optional)</label>
+                <input id="hall-floor" type="number" placeholder="e.g. 1" min="0">
+              </div>
+
+              <div class="form-group">
+                <label for="hall-capacity">Capacity *</label>
+                <input id="hall-capacity" type="number" placeholder="e.g. 40" min="1">
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-full">
+                Add Hall
+              </button>
+
+            </form>
+
+            <!-- Bulk Upload Panel -->
+            <div class="upload-panel" id="hall-upload-panel">
+              <div class="upload-panel-header" onclick="toggleUploadPanel('hall-upload-panel')">
+                <h4>Bulk Import</h4>
+                <span class="toggle-icon">▼</span>
+              </div>
+              <div class="upload-panel-body">
+                <div class="upload-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="HallAPI.downloadTemplate()">
+                    Download Template
+                  </button>
+                </div>
+                <div class="file-input-wrapper">
+                  <input type="file" id="hall-file-input" accept=".csv,.xlsx">
+                  <label for="hall-file-input" class="file-input-label" id="hall-file-label">
+Choose CSV or Excel file
+                  </label>
+                </div>
+                <div class="selected-file" id="hall-selected-file"></div>
+                
+                <p style="margin: 12px 0 8px; font-size: 0.85rem; color: #666;">
+                  Note: Halls with the same name will be updated automatically.
+                </p>
+                
+                <button type="button" class="btn btn-primary btn-sm btn-full" id="hall-upload-btn" disabled onclick="uploadHalls()">
+                  Upload Halls
+                </button>
+                
+                <div id="hall-upload-result"></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Halls Table -->
+        <div class="card">
+          <div class="card-header">All Exam Halls</div>
+          <div class="table-wrapper">
+            <table id="halls-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Hall Name</th>
+                  <th>Block</th>
+                  <th>Floor</th>
+                  <th>Capacity</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr class="loading-row">
+                  <td colspan="7"><span class="spinner spinner-dark"></span> Loading…</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div><!-- /two-col -->
+    </div><!-- /page-body -->
+  </div><!-- /main-content -->
+</div><!-- /app-layout -->
+
+<div id="toast-container" aria-live="polite"></div>
+
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script>
+  if (!requireAuth()) throw new Error('Not authenticated');
+  
+  // Toggle upload panel
+  function toggleUploadPanel(panelId) {
+    const panel = document.getElementById(panelId);
+    panel.classList.toggle('collapsed');
+  }
+  
+  // File input handling
+  document.getElementById('hall-file-input').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    const label = document.getElementById('hall-file-label');
+    const selectedFile = document.getElementById('hall-selected-file');
+    const uploadBtn = document.getElementById('hall-upload-btn');
+    
+    if (file) {
+      label.classList.add('has-file');
+      label.innerHTML = 'File selected';
+      selectedFile.textContent = file.name;
+      uploadBtn.disabled = false;
+    } else {
+      label.classList.remove('has-file');
+      label.innerHTML = 'Choose CSV or Excel file';
+      selectedFile.textContent = '';
+      uploadBtn.disabled = true;
+    }
+  });
+  
+  // Upload halls
+  async function uploadHalls() {
+    const fileInput = document.getElementById('hall-file-input');
+    const file = fileInput.files[0];
+    if (!file) return;
+    
+    const uploadBtn = document.getElementById('hall-upload-btn');
+    const resultDiv = document.getElementById('hall-upload-result');
+    
+    setButtonLoading(uploadBtn, true);
+    resultDiv.innerHTML = '';
+    
+    try {
+      const result = await HallAPI.bulkUpload(file);
+      
+      let html = '<div class="upload-result success">';
+      html += '<div class="upload-result-summary">';
+      html += `<span>Inserted: ${result.inserted}</span>`;
+      html += `<span>Updated: ${result.updated}</span>`;
+      html += '</div>';
+      
+      if (result.errors && result.errors.length > 0) {
+        html += '<div class="upload-errors">';
+        html += `<strong>${result.errors.length} errors:</strong>`;
+        html += '<ul>';
+        result.errors.slice(0, 10).forEach(err => {
+          html += `<li>Row ${err.row}: ${err.field} - ${err.message}</li>`;
+        });
+        if (result.errors.length > 10) {
+          html += `<li>...and ${result.errors.length - 10} more errors</li>`;
+        }
+        html += '</ul></div>';
+      }
+      html += '</div>';
+      
+      resultDiv.innerHTML = html;
+      showToast(`Imported ${result.inserted + result.updated} halls successfully!`, 'success');
+      
+      // Refresh the table
+      loadHalls();
+      
+      // Reset file input
+      fileInput.value = '';
+      document.getElementById('hall-file-label').classList.remove('has-file');
+      document.getElementById('hall-file-label').innerHTML = '📁 Choose CSV or Excel file';
+      document.getElementById('hall-selected-file').textContent = '';
+      uploadBtn.disabled = true;
+      
+    } catch (err) {
+      resultDiv.innerHTML = `<div class="upload-result error">Upload failed: ${err.message}</div>`;
+      showToast('Upload failed: ' + err.message, 'error');
+    } finally {
+      setButtonLoading(uploadBtn, false);
+    }
+  }
+</script>
+<script src="js/halls.js"></script>
+</body>
+</html>

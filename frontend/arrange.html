@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arrange Exam — Xaminator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div class="app-layout">
+
+  <!-- ===================== Sidebar ===================== -->
+  <nav class="sidebar" aria-label="Main navigation">
+    <div class="sidebar-logo">
+      <div class="logo-icon">X</div>
+      <span class="logo-text">Xaminator</span>
+    </div>
+    <ul class="nav-links">
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="students.html">Students</a></li>
+      <li><a href="halls.html">Exam Halls</a></li>
+      <li><a href="exams.html">Exams</a></li>
+      <li><a href="seating.html">Seating</a></li>
+      <li><a href="arrange.html" class="active">Arrange Exam</a></li>
+    </ul>
+    <div class="sidebar-footer">
+      <a href="index.html" class="logout-btn" id="logout-btn">Sign out</a>
+    </div>
+  </nav>
+
+  <!-- ===================== Main ===================== -->
+  <div class="main-content">
+
+    <div class="page-header">
+      <div>
+        <h1>Arrange Exam</h1>
+        <p>Step-by-step wizard to set up exam seating</p>
+      </div>
+    </div>
+
+    <div class="page-body">
+
+      <!-- Wizard Stepper -->
+      <div class="wizard-stepper">
+        <div class="wizard-step active" data-step="1">
+          <div class="step-circle">1</div>
+          <span class="step-label">Students</span>
+        </div>
+        <div class="wizard-connector"></div>
+        <div class="wizard-step" data-step="2">
+          <div class="step-circle">2</div>
+          <span class="step-label">Exam</span>
+        </div>
+        <div class="wizard-connector"></div>
+        <div class="wizard-step" data-step="3">
+          <div class="step-circle">3</div>
+          <span class="step-label">Halls</span>
+        </div>
+        <div class="wizard-connector"></div>
+        <div class="wizard-step" data-step="4">
+          <div class="step-circle">4</div>
+          <span class="step-label">Generate</span>
+        </div>
+      </div>
+
+      <!-- Step 1: Students -->
+      <div class="wizard-content" id="step-1">
+        <div class="card">
+          <div class="card-header">Step 1: Select Students</div>
+          <div class="card-body">
+            <p class="section-description">Choose how to select students for this exam:</p>
+            
+            <div class="option-tabs">
+              <button class="option-tab active" data-tab="filter-tab" onclick="switchStudentTab('filter-tab')">
+                Filter by Batch(es)
+              </button>
+              <button class="option-tab" data-tab="upload-tab" onclick="switchStudentTab('upload-tab')">
+                Upload Student List
+              </button>
+            </div>
+            
+            <!-- Filter Tab: Multi-batch builder -->
+            <div class="tab-content active" id="filter-tab">
+              <p class="helper-text">Add one or more (Department + Semester) batches to include in this exam.</p>
+              
+              <!-- Batch adder row -->
+              <div class="batch-adder">
+                <div class="form-row batch-adder-row">
+                  <div class="form-group">
+                    <label for="filter-dept">Department</label>
+                    <select id="filter-dept">
+                      <option value="">— All Departments —</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="filter-sem">Semester</label>
+                    <select id="filter-sem">
+                      <option value="">— Any Semester —</option>
+                      <option value="1">Semester 1</option>
+                      <option value="2">Semester 2</option>
+                      <option value="3">Semester 3</option>
+                      <option value="4">Semester 4</option>
+                      <option value="5">Semester 5</option>
+                      <option value="6">Semester 6</option>
+                      <option value="7">Semester 7</option>
+                      <option value="8">Semester 8</option>
+                    </select>
+                  </div>
+                  <div class="form-group batch-add-btn-group">
+                    <label>&nbsp;</label>
+                    <button type="button" class="btn btn-primary" id="add-batch-btn" onclick="addBatch()">
+                      + Add Batch
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Selected batches list -->
+              <div id="batch-list-wrapper" style="display: none; margin-top: 16px;">
+                <div class="batch-list-header">
+                  <span class="batch-list-title">Selected Batches</span>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="clearAllBatches()">Clear All</button>
+                </div>
+                <div id="batch-list"></div>
+              </div>
+
+              <!-- Total count preview -->
+              <div class="capacity-summary" id="student-preview" style="display: none; margin-top: 16px;">
+                <div class="capacity-item">
+                  <span class="capacity-label">Total Students:</span>
+                  <span class="capacity-value" id="student-count">0</span>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Upload Tab -->
+            <div class="tab-content" id="upload-tab">
+              <p style="margin-bottom: 12px; color: #666;">
+                Upload a list of register numbers to include specific students.
+              </p>
+              <div class="file-input-wrapper">
+                <input type="file" id="student-list-file" accept=".csv,.xlsx,.txt">
+                <label for="student-list-file" class="file-input-label" id="student-list-label">
+                  Choose file (CSV, Excel, or TXT)
+                </label>
+              </div>
+              <div class="selected-file" id="student-list-selected"></div>
+              <button type="button" class="btn btn-secondary" onclick="parseStudentListFile()" id="parse-list-btn" disabled>
+                Parse File
+              </button>
+
+              <!-- Student count preview for upload tab -->
+              <div class="capacity-summary" id="upload-student-preview" style="display: none; margin-top: 16px;">
+                <div class="capacity-item">
+                  <span class="capacity-label">Students Found:</span>
+                  <span class="capacity-value" id="upload-student-count">0</span>
+                </div>
+              </div>
+            </div>
+            
+          </div>
+          <div class="card-footer">
+            <button class="btn btn-primary" onclick="goToStep(2)" id="step1-next" disabled>
+              Next: Select Exam →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Session + Exams -->
+      <div class="wizard-content" id="step-2" style="display: none;">
+        <div class="card">
+          <div class="card-header">Step 2: Set Session & Link Exams</div>
+          <div class="card-body">
+
+            <div class="option-tabs">
+              <button class="option-tab active" data-tab="session-tab" onclick="switchExamTab('session-tab')">
+                Session Details
+              </button>
+              <button class="option-tab" data-tab="link-exams-tab" onclick="switchExamTab('link-exams-tab')">
+                Link Exams to Batches
+              </button>
+            </div>
+
+            <!-- Tab 1: Session Details -->
+            <div class="tab-content active" id="session-tab">
+              <p class="helper-text">A session is the shared time-slot for all batches (same date, same halls).</p>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="session-title">Session Title *</label>
+                  <input id="session-title" type="text" placeholder="e.g. Nov 2025 End Sem — Day 1">
+                </div>
+                <div class="form-group">
+                  <label for="session-date">Date *</label>
+                  <input id="session-date" type="date">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="session-start">Start Time *</label>
+                  <input id="session-start" type="time">
+                </div>
+                <div class="form-group">
+                  <label for="session-end">End Time *</label>
+                  <input id="session-end" type="time">
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="session-year">Academic Year *</label>
+                <input id="session-year" type="text" placeholder="e.g. 2025-26" maxlength="20">
+              </div>
+              <button type="button" class="btn btn-secondary" onclick="createOrVerifySession()" id="create-session-btn">
+                Save Session Details
+              </button>
+            </div>
+
+            <!-- Tab 2: Link each batch to its exam -->
+            <div class="tab-content" id="link-exams-tab">
+              <p class="helper-text">
+                Each batch writes a different subject. Select or create the exam for each batch below.
+              </p>
+              <div id="batch-exam-linker">
+                <p class="text-muted" style="font-size:13px; color: var(--gray-400);">
+                  Add batches in Step 1 first, then come back here.
+                </p>
+              </div>
+            </div>
+
+            <!-- Session preview -->
+            <div class="capacity-summary" id="session-preview" style="display: none; margin-top:16px;">
+              <div class="capacity-item">
+                <span class="capacity-label">Session:</span>
+                <span class="capacity-value" id="session-preview-title">—</span>
+              </div>
+              <div class="capacity-item">
+                <span class="capacity-label">Date:</span>
+                <span class="capacity-value" id="session-preview-date">—</span>
+              </div>
+            </div>
+
+          </div>
+          <div class="card-footer flex-between">
+            <button class="btn btn-secondary" onclick="goToStep(1)">← Back</button>
+            <button class="btn btn-primary" onclick="goToStep(3)" id="step2-next" disabled>
+              Next: Select Halls →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3: Halls -->
+      <div class="wizard-content" id="step-3" style="display: none;">
+        <div class="card">
+          <div class="card-header">Step 3: Select Available Halls</div>
+          <div class="card-body">
+            <p class="section-description">
+              Select which halls are available for this exam. Only selected halls will be used for seating.
+            </p>
+            
+            <div class="hall-selection-controls" style="margin-bottom: 16px;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="selectAllHalls()">Select All</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="deselectAllHalls()">Deselect All</button>
+            </div>
+            
+            <div class="hall-selection-grid" id="hall-grid">
+              <div class="loading-spinner">
+                <span class="spinner spinner-dark"></span> Loading halls...
+              </div>
+            </div>
+            
+            <!-- Capacity summary -->
+            <div class="capacity-summary" id="capacity-summary">
+              <div class="capacity-item">
+                <span class="capacity-label">Students to seat:</span>
+                <span class="capacity-value" id="summary-students">0</span>
+              </div>
+              <div class="capacity-item">
+                <span class="capacity-label">Total hall capacity:</span>
+                <span class="capacity-value" id="summary-capacity">0</span>
+              </div>
+              <div class="capacity-item">
+                <span class="capacity-label">Status:</span>
+                <span class="capacity-value" id="summary-status">—</span>
+              </div>
+            </div>
+            
+          </div>
+          <div class="card-footer flex-between">
+            <button class="btn btn-secondary" onclick="goToStep(2)">
+              ← Back
+            </button>
+            <button class="btn btn-primary" onclick="goToStep(4)" id="step3-next" disabled>
+              Next: Generate →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4: Generate -->
+      <div class="wizard-content" id="step-4" style="display: none;">
+        <div class="card">
+          <div class="card-header">Step 4: Generate Seating Arrangement</div>
+          <div class="card-body">
+            
+            <!-- Summary -->
+            <div class="generation-summary">
+              <h4>Summary</h4>
+              <div class="summary-grid">
+                <div class="summary-item">
+                  <span class="summary-label">Exam:</span>
+                  <span class="summary-value" id="final-exam">—</span>
+                </div>
+                <div class="summary-item">
+                  <span class="summary-label">Date & Time:</span>
+                  <span class="summary-value" id="final-datetime">—</span>
+                </div>
+                <div class="summary-item">
+                  <span class="summary-label">Students:</span>
+                  <span class="summary-value" id="final-students">—</span>
+                </div>
+                <div class="summary-item">
+                  <span class="summary-label">Halls:</span>
+                  <span class="summary-value" id="final-halls">—</span>
+                </div>
+                <div class="summary-item">
+                  <span class="summary-label">Total Capacity:</span>
+                  <span class="summary-value" id="final-capacity">—</span>
+                </div>
+              </div>
+            </div>
+            
+            <div style="text-align: center; margin: 24px 0;">
+              <button class="btn btn-success btn-lg" onclick="generateSeating()" id="generate-btn">
+                  Generate Seating Arrangement
+                </button>
+            </div>
+            
+            <!-- Results -->
+            <div id="generation-results" style="display: none;">
+              <div class="success-banner" id="success-banner">
+                <h4>Seating Generated Successfully!</h4>
+                <p id="result-message"></p>
+              </div>
+              
+              <div class="result-actions">
+                <button class="btn btn-primary" onclick="viewSeating()">
+                  View Seating Arrangement
+                </button>
+                <button class="btn btn-secondary" onclick="exportToExcel()">
+                  Export to Excel
+                </button>
+                <button class="btn btn-secondary" onclick="startOver()">
+                  Arrange Another Exam
+                </button>
+              </div>
+            </div>
+            
+          </div>
+          <div class="card-footer">
+            <button class="btn btn-secondary" onclick="goToStep(3)" id="step4-back">
+              ← Back
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /page-body -->
+  </div><!-- /main-content -->
+</div><!-- /app-layout -->
+
+<div id="toast-container" aria-live="polite"></div>
+
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script>
+  if (!requireAuth()) throw new Error('Not authenticated');
+</script>
+<script src="js/arrange.js"></script>
+</body>
+</html>
